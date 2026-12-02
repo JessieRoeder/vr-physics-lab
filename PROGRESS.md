@@ -62,7 +62,7 @@ Done so far:
 6. **Classroom readiness** merged (PR #13). Next: the student trial (a class of 19).
 7. **Unity MCP server** merged (PR #14), tested in a real Claude Code session (it's Editor-only; the Quest build still works); see `unity-mcp/README.md` and *Unity MCP server* below. To use it: set up `unity-mcp/.venv` (once per computer), open Unity, start a new Claude Code session in the repo folder (or `unity-project/`) and approve the `unity-vr-lab` server. **On the school computer** the proxy's `.venv` must be rebuilt on Python 3.12/3.13 and `pip install -r requirements.txt` run again (see *Voice input* below).
 8. **Unity folder renamed** to `unity-project/` (PR #15, 2026-11-18). **On the school computer:** close Unity before pulling, then in Unity Hub remove the old entry and **Add** `unity-project/` (see *Start a session*).
-9. **Workshop drafted** (2026-11-18): lab guide and instructor notes written separately, answer file in `workshop/` (PR #16); see *Workshop* below. Next: a dry run by someone new to the lab, then the student trial.
+9. **Workshop drafted** (2026-11-18): lab guide, instructor notes and answer file in `workshop/` (answer file in PR #16); see *Workshop* below. Next: a dry run by someone new to the lab, then the student trial.
 
 Answered 2026-11-18: a class fits the API key's rate limits with prompt caching (see *Classroom readiness*).
 
@@ -130,7 +130,7 @@ Answered 2026-11-18: a class fits the API key's rate limits with prompt caching 
   - The bridge enters and leaves Play mode with `EditorApplication.EnterPlaymode()` / `ExitPlaymode()` (PR #15).
   - After some trips through Play mode, with the tools or the Play button, the scene shows unsaved changes. Undo History (Window → General → Undo History) shows *Driving RectTransform*, Unity's UI layout re-setting the panel; saving writes the same values back. Choose **Don't Save**. `play_mode` `enter` refuses while the scene has unsaved changes.
 
-- **Workshop** (drafted 2026-11-18, not yet run): "Building a tool-using agent in Unity", 90 minutes. The lab guide and instructor notes aren't in this repo. Participants write a `paint_object` tool, then strip clues from its description to see what Claude relies on. The finished tool is `workshop/PaintObjectTool.cs`, kept outside `unity-project` so it doesn't clash with participants' own copies. Tested in Play mode with the file copied in: "turn the block red" called `paint_object`; "everything green" called it once per type; "make the block pink" made Claude offer red or purple without calling it. Not yet: a dry run by someone new to the lab.
+- **Workshop** (drafted 2026-11-18, not yet run): "Building a tool-using agent in Unity", 90 minutes. The [lab guide](workshop/lab-guide.md) and [instructor notes](workshop/instructor-notes.md) are in `workshop/`. Participants write a `paint_object` tool, then strip clues from its description to see what Claude relies on. The finished tool is `workshop/PaintObjectTool.cs`, kept outside `unity-project` so it doesn't clash with participants' own copies. Tested in Play mode with the file copied in: "turn the block red" called `paint_object`; "everything green" called it once per type; "make the block pink" made Claude offer red or purple without calling it. Not yet: a dry run by someone new to the lab.
 
 ## Setup gotcha
 

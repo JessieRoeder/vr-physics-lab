@@ -5,7 +5,7 @@ A Unity VR physics lab (Meta Quest 3/3S) where a Claude-powered assistant sets u
 ## Read first
 - `PROGRESS.md`: what works, what's tested, how to start a session, next steps. Start with its "Next session" section.
 - `DEVLOG.md`: one entry per working session: what was built, where Claude Code helped, where the developer stepped in, and what broke. Add an entry as work lands.
-- The workshop's answer file is in `workshop/`; its lab guide and instructor notes aren't in this repo.
+- `workshop/`: the workshop's lab guide, instructor notes and answer file. Keep the guide in step with the code when tools or settings change.
 
 ## Layout
 - `unity-mcp/`: MCP server that lets Claude Code drive the open Unity Editor through `Assets/ClaudeLab/Editor/ClaudeLabBridge.cs` (see its README).
