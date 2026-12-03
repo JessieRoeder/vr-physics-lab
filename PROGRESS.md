@@ -1,10 +1,14 @@
 # VR Lab + Claude: where we are
 
-Last updated: 2026-11-23
+Last updated: 2026-12-03
 
 ## Next session (start here)
 
 Week 1 of the project plan is done, and the classroom network works on the school computer (see *Classroom network* below).
+
+**2026-12-03:**
+- **Proxy tests:** `vr-lab-proxy/tests/` has 25 offline tests (free, no network or API key needed) and `live_check.py` for a running proxy (its `--spend` option makes real Claude calls). Run the offline tests after any change to the proxy; steps in the proxy README's *Tests* section.
+- **This public copy is now kept in step** with the development repo: its shared files are updated as work lands. This file and `DEVLOG.md` are this repo's own, cleaned-up versions of the private notes.
 
 **Up next: the student trial** with a class of 19. An observation sheet and a school computer checklist for it were prepared separately.
 
