@@ -154,6 +154,16 @@ PR numbers refer to the original private development repository; this public cop
 
 **What broke:** The hotspot gave the headset only an IPv6 address, which the lab app can't use; a fixed IPv4 address in the hotspot's range fixed it. The first browser test after that failed and a later one worked.
 
+## Whisper hint after the demo
+
+**What I built:** Before the demo, checked that the headset going along had the latest build. Afterwards, brought the demo laptop's notes into the main computer's copy, and changed the Whisper vocabulary hint from what the demo showed: "Gravity on the Moon" became "Let's drop stuff on the Moon", because a teacher's "let's drop stuff on the Moon" was heard as "scrap stuff" (PR #35).
+
+**Where Claude Code helped:** Compared the headset's app install time with the build's over adb. Noticed "drop" was already in the hint, but not the way people said it, so used the teacher's phrase. Made 12 new "drop" clips with Windows voices and compared the old and new hints on all 36 clips, with and without noise: both got 69 of 72 exactly right, missing the same 3 small words. Said plainly that the real mishearing wasn't reproduced, so the fix is untested. Kept Unity's settings churn out of the commit. When the pull request button didn't appear after publishing, checked the branch was on GitHub and pointed to Branch → Create pull request.
+
+**Where I stepped in:** Asked whether the headset was ready for the demo, asked for the demo laptop's updates, chose the hint change from the demo's findings, approved the commit, published the branch, and opened and merged the PR.
+
+**What broke:** Nothing in the code. The synthetic voices never made the "scrap" mistake, so the fix still needs a spoken test in a headset after a proxy restart. GitHub Desktop didn't show its usual Create Pull Request button after publishing.
+
 ## Dec 3, 2026 (at school)
 
 **What I built:** Tests for the proxy: 25 offline checks that fake Claude, so they need no network or API credit, and a live check script for a running proxy (PR #36). Made the workshop's lab guide and instructor notes in `workshop/` the only copy, including a fix to Challenge 1 that had first been made in this public repo. Set up a repeatable way to keep this public copy in step with the development repo: shared files written so they can be public, private details kept in two files that are never published, and a publish script that scans everything against a deny list before making a branch here (PRs #37, #38). Published to this repo for the first time with it (PR #1 here).
