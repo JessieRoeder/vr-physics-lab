@@ -44,7 +44,7 @@ Each tool is one small C# class in `unity-project/Assets/ClaudeLab/Scripts/Tools
 | `unity-project/` | The Unity 6 project (URP, XR Interaction Toolkit, OpenXR for Quest). The lab code is all in `Assets/ClaudeLab/`. |
 | `vr-lab-proxy/` | The FastAPI proxy: `/chat`, `/transcribe`, discovery broadcasts, an optional question log, and the exit-node setup. |
 | `unity-mcp/` | An MCP server that lets Claude Code drive the open Unity Editor: inspect the scene, enter Play mode, read the Console, and ask the lab a question the way a student would. It's how Claude Code tested its own changes. |
-| `workshop/` | The answer file for a 90-minute workshop, "Building a tool-using agent in Unity", in which participants add a `paint_object` tool. |
+| `workshop/` | A 90-minute workshop, "Building a tool-using agent in Unity", in which participants add a `paint_object` tool: the lab guide, instructor notes and answer file. |
 | `tools/` | Classroom helpers: a USB installer for a cart of headsets, and a script that moves Windows laptops onto one Wi-Fi network. |
 | `CLAUDE.md`, `PROGRESS.md` | The working notes Claude Code read at the start of every session: how the project is run, and where things stood. |
 | `DEVLOG.md` | The session-by-session development log. |
