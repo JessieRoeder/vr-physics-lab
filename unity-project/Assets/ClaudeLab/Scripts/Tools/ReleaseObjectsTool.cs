@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 
@@ -11,6 +12,11 @@ namespace ClaudeLab
     {
         [Tooltip("The spawner whose objects get released. Defaults to one on this GameObject or its children.")]
         public SpawnObjectTool spawner;
+
+        [Tooltip("Play a short chime from the objects and flash them as they're released, so people look the right " +
+                 "way. Untick to release silently.")]
+        public bool cueOnRelease = true;
+        [Range(0f, 1f)] public float cueVolume = 0.8f;
 
         public override string ToolName => "release_objects";
 
@@ -34,10 +40,11 @@ namespace ClaudeLab
         public int ReleaseAll()
         {
             if (spawner == null) return 0;
-            int count = 0;
+            var released = new List<GameObject>();
             foreach (var recorder in spawner.Container.GetComponentsInChildren<FallRecorder>())
-                if (recorder.Release()) count++;
-            return count;
+                if (recorder.Release()) released.Add(recorder.gameObject);
+            if (cueOnRelease) ReleaseCue.Play(released, cueVolume);
+            return released.Count;
         }
 
         /// <summary>How many objects are waiting to be released.</summary>

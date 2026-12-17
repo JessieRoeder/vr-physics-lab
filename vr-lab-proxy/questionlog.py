@@ -6,7 +6,11 @@ One JSON line per event in logs/YYYY-MM-DD.jsonl next to this file (gitignored):
   {"time", "headset": the requesting device's address, "question": the student's words,
    "lab_state": the snapshot of the lab the headset attached (if any)}                    when a new question arrives
   {"time", "headset", "reply": Claude's text, "tools": [tools used this round], "tokens": {...}}  for each answer round
+  {"time", "headset", "empty_recording": true, "seconds": length, "note": why, if known}       when a Talk recording
+                                                                                                   came out empty
 Only text is logged: no audio, no names. The headset address identifies a device, not a student.
+
+summarize_log.py prints a day's counts (questions, answers, empty recordings) from these files.
 """
 
 import json
@@ -69,3 +73,14 @@ def log_response(headset: str, response: dict) -> None:
         "tokens": {k: usage.get(k) for k in ("input_tokens", "cache_read_input_tokens",
                                               "cache_creation_input_tokens", "output_tokens")},
     })
+
+
+def log_empty_recording(headset: str, result: dict) -> None:
+    """Log a Talk recording that came back with no words, so empty recordings show up in the log, not only on
+    the proxy's screen. "seconds" separates a press that was too short from speech Whisper couldn't hear."""
+    if not ENABLED or (result.get("text") or "").strip():
+        return
+    entry = {"headset": headset, "empty_recording": True, "seconds": result.get("seconds")}
+    if result.get("note"):
+        entry["note"] = result["note"]
+    _write(entry)

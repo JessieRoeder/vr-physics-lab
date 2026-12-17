@@ -3,7 +3,7 @@ Offline tests for vr-lab-proxy: no network, no API credit, no Whisper model.
 
 Claude is replaced by a fake, so these check the proxy's own behavior: the token check, what it sends to
 Claude (tools, system prompt, prompt caching), how it reports Claude's errors, /transcribe's checks, the
-question log, the WAV reader and the discovery signature.
+question log and its summary, the WAV reader and the discovery signature.
 
 Run from vr-lab-proxy:
     .venv\\Scripts\\python -m unittest discover -s tests -v
@@ -46,6 +46,7 @@ import discovery  # noqa: E402
 import main  # noqa: E402
 import questionlog  # noqa: E402
 import speech  # noqa: E402
+import summarize_log  # noqa: E402
 
 TOKEN = "test-token"
 API_REQUEST = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
@@ -296,6 +297,72 @@ class QuestionLogTests(unittest.TestCase):
         questionlog.ENABLED = False
         questionlog.log_request("h", [{"role": "user", "content": "hi"}])
         self.assertEqual(self.entries(), [])
+
+    def test_empty_recording_is_logged_with_its_length(self):
+        questionlog.log_empty_recording("h", {"text": "", "seconds": 0.1, "note": "too short"})
+        [entry] = self.entries()
+        self.assertTrue(entry["empty_recording"])
+        self.assertEqual(entry["seconds"], 0.1)
+        self.assertEqual(entry["note"], "too short")
+
+    def test_recording_with_words_is_not_logged_as_empty(self):
+        questionlog.log_empty_recording("h", {"text": "drop the ball", "seconds": 1.2})
+        questionlog.log_empty_recording("h", {"text": "   ", "seconds": 1.2})  # whitespace counts as empty
+        [entry] = self.entries()
+        self.assertTrue(entry["empty_recording"])
+        self.assertNotIn("note", entry)
+
+    def test_transcribe_logs_empty_results_only(self):
+        real_available, real_transcribe = speech.available, speech.transcribe
+        speech.available = lambda: (True, "")
+        http = TestClient(main.app)
+        try:
+            speech.transcribe = lambda data: {"text": "", "seconds": 1.4, "took_s": 0.3}
+            r = http.post("/transcribe", content=wav_bytes(), headers={"X-Proxy-Token": TOKEN})
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.json()["text"], "")
+            speech.transcribe = lambda data: {"text": "spawn a ball", "seconds": 1.0}
+            http.post("/transcribe", content=wav_bytes(), headers={"X-Proxy-Token": TOKEN})
+        finally:
+            speech.available, speech.transcribe = real_available, real_transcribe
+        [entry] = self.entries()
+        self.assertTrue(entry["empty_recording"])
+        self.assertEqual(entry["seconds"], 1.4)
+
+
+class SummarizeLogTests(unittest.TestCase):
+    LINES = [
+        json.dumps({"headset": "a", "question": "Drop a ball."}),
+        json.dumps({"headset": "a", "reply": "Done.", "tools": ["spawn_object"]}),
+        json.dumps({"headset": "a", "reply": "It landed.", "tools": []}),
+        json.dumps({"headset": "b", "empty_recording": True, "seconds": 0.1, "note": "too short"}),
+        json.dumps({"headset": "b", "empty_recording": True, "seconds": 2.5}),
+        json.dumps({"headset": "b", "question": "Go to the Moon."}),
+        "not json",
+        "",
+    ]
+
+    def test_counts_questions_answers_and_empty_recordings(self):
+        totals = summarize_log.summarize(self.LINES)["totals"]
+        self.assertEqual(totals["questions"], 2)
+        self.assertEqual(totals["answer rounds"], 2)
+        self.assertEqual(totals["empty recordings"], 2)
+        self.assertEqual(totals["  too short to transcribe"], 1)
+        self.assertEqual(totals["  long enough, but no words heard"], 1)
+        self.assertEqual(totals["unreadable lines"], 1)
+
+    def test_per_headset_and_report_never_shows_question_text(self):
+        summary = summarize_log.summarize(self.LINES)
+        self.assertEqual(summary["per_headset"]["b"]["empty recordings"], 2)
+        report = summarize_log.format_summary(summary, "Question log: test")
+        self.assertIn("empty recordings: 2", report)
+        self.assertIn("b: 1 / 2", report)
+        self.assertIn("50%", report)
+        self.assertNotIn("Drop a ball", report)
+        self.assertNotIn("Moon", report)
+
+    def test_missing_log_file_is_explained(self):
+        self.assertEqual(summarize_log.main(["summarize_log.py", "1999-01-01"]), 1)
 
 
 class DiscoveryTests(unittest.TestCase):

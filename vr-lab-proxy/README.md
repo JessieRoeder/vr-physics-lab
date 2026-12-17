@@ -41,6 +41,7 @@ While running, the proxy broadcasts a small signed announcement on UDP port 4780
 - **Prompt caching** is on for every `/chat` request: the tool list and system prompt (about 2,900 tokens, the same for every headset) and each conversation so far are cached. Cached tokens cost a tenth as much and don't count toward the API key's input-tokens-per-minute limit, which is what lets a class share one key. A burst of 12 simulated students on 2026-11-18: all answered, median wait 7.4 s, nothing rate-limited.
 - **Rate limits**: the SDK retries 429 and overload errors with backoff, up to `MAX_RETRIES` times (default 4). If a request is still limited, `/chat` returns 429 with a message the panel shows ("Claude is busy… ask again").
 - **Question log** (off by default): `LOG_QUESTIONS=1` in `.env` writes each question and answer round to `logs/YYYY-MM-DD.jsonl` (gitignored): time, the headset's address, the text, the tools used and token counts. Each question also has `lab_state`, the snapshot of the lab the headset attached when it was asked, so you can see what the student was looking at. Text only, no audio, no names. Check with school policy before keeping student questions, and delete the files when you're done with them.
+- **Empty recordings** go in the same log: when a *Hold to talk* recording comes back with no words, the log gets a line with `empty_recording`, its length in seconds and why if known (`too short` for presses under 0.3 s). Before this they only showed on the proxy's screen. `summarize_log.py` counts a day's questions, answer rounds and empty recordings, overall and per headset, without printing any question text: `.venv\Scripts\python summarize_log.py` for today, or add a date (`2026-12-15`) or a log file's path.
 
 ## Classroom network: a cloud exit node
 
@@ -135,7 +136,7 @@ Notes:
 
 Two scripts in `tests/`, run from `vr-lab-proxy`:
 
-**Offline tests** (`test_proxy.py`): about 25 checks in under a second, with no network, API credit or Whisper model. Claude is replaced by a fake, so they test the proxy itself: the token check, what goes to Claude (tools, system prompt, prompt caching), how Claude's errors come back (busy 429, passed-through errors, 502 when Claude can't be reached), `/transcribe`'s checks, the question log, the WAV reader and the discovery signature. Run them after any change to the proxy:
+**Offline tests** (`test_proxy.py`): about 30 checks in under a second, with no network, API credit or Whisper model. Claude is replaced by a fake, so they test the proxy itself: the token check, what goes to Claude (tools, system prompt, prompt caching), how Claude's errors come back (busy 429, passed-through errors, 502 when Claude can't be reached), `/transcribe`'s checks, the question log and its summary (including empty recordings), the WAV reader and the discovery signature. Run them after any change to the proxy:
 
 ```powershell
 .venv\Scripts\python -m unittest discover -s tests -v

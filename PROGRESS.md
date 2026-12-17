@@ -1,13 +1,19 @@
 # VR Lab + Claude: where we are
 
-Last updated: 2026-12-03
+Last updated: 2026-12-16
 
 ## Next session (start here)
 
 Week 1 of the project plan is done, and the classroom network works on the school computer (see *Classroom network* below).
 
+**2026-12-16:**
+- **New on the panel, tested in Play mode and on a Quest:** a *What can you do?* preset (first button); a short chime from the objects and a brief flash when Release is pressed (`Scripts/ReleaseCue.cs`; volume and an off switch on ReleaseObjectsTool); the panel comes back to you with **X** on the left controller (**B** in the Editor), or by itself if you walk more than 3 m away or it ends up far above or below eye level (settings under *Bringing it back* on PanelMover); and *Hold to talk* now reminds students to keep holding, with a *Cut off?* hint when a recording ends mid-word (`Scripts/SpeechEnd.cs`; check or retune it with `tools/speechend-check/`).
+- **Question log:** empty *Hold to talk* recordings are now logged, and `vr-lab-proxy/summarize_log.py` counts a day's questions, answer rounds and empty recordings per headset without printing any question text. The proxy now has 31 offline tests.
+- **More accurate measurements:** fall time and impact speed are now for the moment of contact, so a 2 m drop reads 0.64 s at 6.27 m/s and a 10 m drop 1.43 s at 14.01 m/s, matching the textbook values; before, times read about 0.02 s short and speeds 2–3% low. An object released on the floor now records a 0 m drop instead of staying "falling". Tested in Play mode.
+- **Known gap:** an object released while resting on another object (a block on a block) still reads "falling" until something moves it.
+
 **2026-12-03:**
-- **Proxy tests:** `vr-lab-proxy/tests/` has 25 offline tests (free, no network or API key needed) and `live_check.py` for a running proxy (its `--spend` option makes real Claude calls). Run the offline tests after any change to the proxy; steps in the proxy README's *Tests* section.
+- **Proxy tests:** `vr-lab-proxy/tests/` has 25 offline tests (31 since 2026-12-16) (free, no network or API key needed) and `live_check.py` for a running proxy (its `--spend` option makes real Claude calls). Run the offline tests after any change to the proxy; steps in the proxy README's *Tests* section.
 - **This public copy is now kept in step** with the development repo: its shared files are updated as work lands. This file and `DEVLOG.md` are this repo's own, cleaned-up versions of the private notes.
 
 **Up next: the student trial** with a class of 19. An observation sheet and a school computer checklist for it were prepared separately.
@@ -158,11 +164,13 @@ Answered 2026-11-18: a class fits the API key's rate limits with prompt caching 
 ## Ideas for next steps
 
 - ~~Voice input, so students can ask their own questions instead of only the preset buttons.~~ Done 2026-11-18 (PR #12).
-- Show the panel near the student wherever they stand (follow or summon it).
+- ~~Show the panel near the student wherever they stand (follow or summon it).~~ Done 2026-12-16 (X, or it follows by itself).
 - ~~Walls or an edge around the lab area, so balls don't roll away forever~~ Done 2026-11-20 (*Lab room*).
-- Help students who don't know what to ask: starter prompts, or a hint to keep holding *Hold to talk* while speaking (one recording was cut off).
+- Help students who don't know what to ask: starter prompts (*What can you do?* added 2026-12-16). The keep-holding hint is done.
 - Check each new tool on its own: measure_object after a student drop, lab_timer, set_gravity on Moon and zero.
-- Make Release hard to miss: a sound, or a highlight on the objects as they drop, so people look the right way. In the teacher demo a teacher missed the drop, and in the first student try-out the student missed one.
-- A *What can you do?* preset button: it was the first open question in the teacher demo, and Claude's answer led straight into an experiment.
+- ~~Make Release hard to miss: a sound, or a highlight on the objects as they drop.~~ Done 2026-12-16 (chime and flash).
+- ~~A *What can you do?* preset button.~~ Done 2026-12-16.
+- A **Yes, do that** button after a reply that ends in a question, so a student on a headset can agree to Claude's suggestion without speaking (the text box is hidden on headsets).
+- Objects released while resting on another object should count as landed, without counting a ball placed on a ramp as landed.
 - ~~Add "drop" to the Whisper vocabulary hint (`speech.py`): "drop stuff" was heard as "scrap stuff" in the teacher demo.~~ Done: the hint now says "Let's drop stuff on the Moon" (in place of "Gravity on the Moon"). Synthetic test clips came out the same as before (69 of 72); the real mishearing couldn't be reproduced, so check it with a spoken question. Restart the proxy to pick it up, on the demo laptop too.
-- Count empty recordings in the question log. Two or more came out empty in the teacher demo, and only the proxy's screen showed them. The panel already says "Didn't catch that. Try again a little closer to the mic."; it could also mention holding *Hold to talk* while speaking.
+- ~~Count empty recordings in the question log.~~ Done 2026-12-16 (`summarize_log.py`); the panel's messages now say to keep *Hold to talk* held.

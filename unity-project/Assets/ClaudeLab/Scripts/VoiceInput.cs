@@ -41,6 +41,11 @@ namespace ClaudeLab
         AudioClip _clip;
         bool _recording;
         bool _sending;
+        float _recordingStarted;
+        string _afterAskTip; // shown with "You asked" when the recording looks cut off
+
+        // Shown whenever a recording goes wrong in a way that holding the button longer would fix.
+        const string KeepHolding = "keep holding Hold to talk until you finish speaking.";
 
         void Awake()
         {
@@ -69,6 +74,17 @@ namespace ClaudeLab
         }
 
         void OnBusy(bool busy) => Refresh();
+
+        void Update()
+        {
+            // A recording stops by itself after maxSeconds even if the button is still held. Send it then, rather
+            // than waiting for the student to let go. (Checked only near the limit, so a microphone that is slow to
+            // report it has started can't end a recording early.)
+            if (_recording && RecordingStoppedAtLimit()) EndRecording();
+        }
+
+        bool RecordingStoppedAtLimit() =>
+            Time.unscaledTime - _recordingStarted > maxSeconds - 0.5f && !Microphone.IsRecording(_device);
 
         void Refresh()
         {
@@ -99,25 +115,38 @@ namespace ClaudeLab
             _device = Microphone.devices[0];
             _clip = Microphone.Start(_device, false, maxSeconds, SampleRate);
             _recording = true;
-            _label.text = "Listening… let go to send";
+            _recordingStarted = Time.unscaledTime;
+            _label.text = "Listening… keep holding";
+            _panel.ShowStatus("Keep holding while you talk. Let go when you've finished your question.");
             Refresh();
         }
 
         void EndRecording()
         {
             if (!_recording) return;
-            int samples = Microphone.GetPosition(_device);
+            // Once the clip is full the microphone stops, and its position may no longer say how much was recorded.
+            bool hitLimit = RecordingStoppedAtLimit();
+            int samples = hitLimit && _clip != null ? _clip.samples : Microphone.GetPosition(_device);
             Microphone.End(_device);
             _recording = false;
 
             if (_clip == null || samples < SampleRate * 0.3f)
             {
-                _panel.ShowStatus("That was too short. Hold the button while you talk.");
+                _panel.ShowStatus("That was too short. Next time, " + KeepHolding);
                 Refresh();
                 return;
             }
             var data = new float[samples * _clip.channels];
             _clip.GetData(data, 0);
+
+            // In the first student try-out one recording was cut off mid-sentence: the button was let go too early.
+            if (hitLimit)
+                _afterAskTip = $"That used all {maxSeconds} s, so the end may be missing.";
+            else if (SpeechEnd.EndsMidSpeech(data, _clip.channels, _clip.frequency))
+                _afterAskTip = "Cut off? Keep holding until you finish.";
+            else
+                _afterAskTip = null;
+
             StartCoroutine(Send(ToWav(data, _clip.channels, _clip.frequency)));
         }
 
@@ -162,10 +191,14 @@ namespace ClaudeLab
             catch (Exception) { }
             if (text.Length == 0)
             {
-                _panel.ShowStatus("Didn't catch that. Try again a little closer to the mic.");
+                _panel.ShowStatus("Didn't catch that. Speak up, and " + KeepHolding);
                 yield break;
             }
             _panel.AskText(text);
+            // AskText shows "You asked: …". Put the tip first instead, with what was heard shortened so both fit the
+            // two-line status box. It stays until Claude's answer comes back.
+            if (_afterAskTip != null && _panel.agent != null)
+                _panel.ShowStatus($"<i>{_afterAskTip}</i>\nHeard: {(text.Length > 45 ? text.Substring(0, 42) + "…" : text)}");
         }
 
         static byte[] ToWav(float[] samples, int channels, int rate)
