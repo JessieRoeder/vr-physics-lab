@@ -190,8 +190,8 @@ namespace ClaudeLab
         }
 
         /// <summary>
-        /// How far into the latest physics step the object's lowest point reached what it hit, for the time from
-        /// release to the moment the object's lowest point reached what it hit. Physics runs in steps
+        /// How far into the latest physics step the object's lowest point reached what it hit, so the fall time
+        /// ends at the moment of contact. Physics runs in steps
         /// (0.02 s by default), so a hit is only noticed at the end of a step, and up to about 1 cm early (the
         /// contact offset). Instead of the step's time, this solves for when, within that step, the object
         /// reached the contact. Unity's integration also runs half a step ahead of exact free fall, so the
