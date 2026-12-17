@@ -3843,6 +3843,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClaudeLab.ClaudeLabPanel
   agent: {fileID: 884547658}
   presets:
+  - label: What can you do?
+    prompt: What can you do? Suggest an experiment we could try.
   - label: Ball vs. block
     prompt: Drop a ball from 2 meters and a block from 1 meter.
   - label: Heavy vs. light

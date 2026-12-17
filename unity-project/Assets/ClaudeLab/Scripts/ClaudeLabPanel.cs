@@ -25,6 +25,7 @@ namespace ClaudeLab
 
         public List<Preset> presets = new List<Preset>
         {
+            new Preset { label = "What can you do?", prompt = "What can you do? Suggest an experiment we could try." },
             new Preset { label = "Ball vs. block", prompt = "Drop a ball from 2 meters and a block from 1 meter." },
             new Preset { label = "Heavy vs. light", prompt = "Drop a 1 kg ball and a 5 kg ball from 2 meters." },
             new Preset { label = "Pendulum", prompt = "Set up a pendulum I can watch swing." },

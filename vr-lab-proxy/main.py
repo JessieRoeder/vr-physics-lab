@@ -117,8 +117,12 @@ async def transcribe(request: Request, x_proxy_token: str = Header(default="")):
     try:
         # Whisper is CPU-heavy: run it off the event loop so /chat keeps answering.
         import anyio
-        return await anyio.to_thread.run_sync(speech.transcribe, data)
+        result = await anyio.to_thread.run_sync(speech.transcribe, data)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     except RuntimeError as e:
         raise HTTPException(status_code=503, detail=str(e))
+    if not (result.get("text") or "").strip():
+        # The panel says "Didn't catch that"; log it too, so empty recordings can be counted after class.
+        questionlog.log_empty_recording(request.client.host if request.client else "?", result)
+    return result
