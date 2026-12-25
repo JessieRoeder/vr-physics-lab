@@ -1,16 +1,23 @@
 # VR Lab + Claude: where we are
 
-Last updated: 2026-12-16
+Last updated: 2026-12-25
 
 ## Next session (start here)
 
 Week 1 of the project plan is done, and the classroom network works on the school computer (see *Classroom network* below).
 
+**2026-12-25** (tested in Play mode; the Yes button and the ramp race also on a Quest):
+- **Yes button:** *Yes, do that* under the reply lets a student agree to Claude's suggestion without speaking (`Scripts/YesButton.cs`; an off switch on ClaudeLabPanel). It's on after any reply, and grey only while Claude is working, after an error, or when Claude's last question is one "yes" can't answer.
+- **Ramp races:** each object put on a ramp gets its own place, two side by side at the top, and the *Ramp* button sets up a ball and a block (friction 0.2) ready to race. `measure_object` times a run from Release to the bottom of the ramp. On a 1 m, 30° ramp: ball 1.02 s and 3.48 m/s, block 1.50 s and 2.23 m/s (by hand, the block: 1.49 s, 2.24 m/s).
+- **Friction matches the textbook:** Unity's default can hold a flat contact up to twice too hard, so `SpawnObjectTool` turns on `Physics.improvedPatchFriction` for the whole lab. When teaching, note that the friction between two surfaces is the average of their settings: 0.2 on a normal ramp (0.6) acts as 0.4.
+- **Resting objects and rolling balls:** an object released while resting on another now reads as resting on it, and balls may spin fast enough to keep speeding up down a ramp (the project's 20 rad/s limit held them to about 2 m/s).
+- **Claude Sonnet 5.6** is the default model. An existing `.env` keeps its own `CLAUDE_MODEL`, so change it there and restart the proxy.
+- **An expired API key** shows on the panel as "Proxy rejected the token". Check the key before class with `tests\live_check.py --spend`.
+
 **2026-12-16:**
 - **New on the panel, tested in Play mode and on a Quest:** a *What can you do?* preset (first button); a short chime from the objects and a brief flash when Release is pressed (`Scripts/ReleaseCue.cs`; volume and an off switch on ReleaseObjectsTool); the panel comes back to you with **X** on the left controller (**B** in the Editor), or by itself if you walk more than 3 m away or it ends up far above or below eye level (settings under *Bringing it back* on PanelMover); and *Hold to talk* now reminds students to keep holding, with a *Cut off?* hint when a recording ends mid-word (`Scripts/SpeechEnd.cs`; check or retune it with `tools/speechend-check/`).
 - **Question log:** empty *Hold to talk* recordings are now logged, and `vr-lab-proxy/summarize_log.py` counts a day's questions, answer rounds and empty recordings per headset without printing any question text. The proxy now has 31 offline tests.
 - **More accurate measurements:** fall time and impact speed are now for the moment of contact, so a 2 m drop reads 0.64 s at 6.27 m/s and a 10 m drop 1.43 s at 14.01 m/s, matching the textbook values; before, times read about 0.02 s short and speeds 2–3% low. An object released on the floor now records a 0 m drop instead of staying "falling". Tested in Play mode.
-- **Known gap:** an object released while resting on another object (a block on a block) still reads "falling" until something moves it.
 
 **2026-12-03:**
 - **Proxy tests:** `vr-lab-proxy/tests/` has 25 offline tests (31 since 2026-12-16) (free, no network or API key needed) and `live_check.py` for a running proxy (its `--spend` option makes real Claude calls). Run the offline tests after any change to the proxy; steps in the proxy README's *Tests* section.
@@ -170,7 +177,6 @@ Answered 2026-11-18: a class fits the API key's rate limits with prompt caching 
 - Check each new tool on its own: measure_object after a student drop, lab_timer, set_gravity on Moon and zero.
 - ~~Make Release hard to miss: a sound, or a highlight on the objects as they drop.~~ Done 2026-12-16 (chime and flash).
 - ~~A *What can you do?* preset button.~~ Done 2026-12-16.
-- A **Yes, do that** button after a reply that ends in a question, so a student on a headset can agree to Claude's suggestion without speaking (the text box is hidden on headsets).
-- Objects released while resting on another object should count as landed, without counting a ball placed on a ramp as landed.
+- Show a rejected API key as its own message: the panel calls any 401 a wrong lab token.
 - ~~Add "drop" to the Whisper vocabulary hint (`speech.py`): "drop stuff" was heard as "scrap stuff" in the teacher demo.~~ Done: the hint now says "Let's drop stuff on the Moon" (in place of "Gravity on the Moon"). Synthetic test clips came out the same as before (69 of 72); the real mishearing couldn't be reproduced, so check it with a spoken question. Restart the proxy to pick it up, on the demo laptop too.
 - ~~Count empty recordings in the question log.~~ Done 2026-12-16 (`summarize_log.py`); the panel's messages now say to keep *Hold to talk* held.
