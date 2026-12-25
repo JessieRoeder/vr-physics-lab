@@ -59,7 +59,7 @@ Goal: see Claude choose tools, and find where Unity logs each call.
 
 1. Press **Play**. The Game view shows the lab through a simulated headset, with the assistant's panel on the left. If you lose the panel, press **B** to bring it back in front of you (in a headset: **X** on the left controller).
 2. Open the Console (**Window → General → Console**) and dock it where you can see it.
-3. Click the text box under the reply, type `Drop a ball from 2 meters.` and press Enter. The status line says *Claude used spawn object…*, then the reply appears and a ball waits in mid-air.
+3. Click the text box under the reply and the **Yes, do that** button, type `Drop a ball from 2 meters.` and press Enter. The status line says *Claude used spawn object…*, then the reply appears and a ball waits in mid-air.
 4. Press **Release** on the panel. The ball falls, with a short chime and a flash so you know where to look.
 5. Read the Console. Each question leaves lines like these:
 

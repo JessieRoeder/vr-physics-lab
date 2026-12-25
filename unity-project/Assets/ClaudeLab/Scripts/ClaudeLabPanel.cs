@@ -29,7 +29,8 @@ namespace ClaudeLab
             new Preset { label = "Ball vs. block", prompt = "Drop a ball from 2 meters and a block from 1 meter." },
             new Preset { label = "Heavy vs. light", prompt = "Drop a 1 kg ball and a 5 kg ball from 2 meters." },
             new Preset { label = "Pendulum", prompt = "Set up a pendulum I can watch swing." },
-            new Preset { label = "Ramp", prompt = "Set up a 30 degree ramp." },
+            new Preset { label = "Ramp", prompt = "Set up a 30 degree ramp with a ball and a block side by side at the top, " +
+                                                "ready to race. Set the block's friction to 0.2 so it slides." },
             new Preset { label = "How fast did it hit?", prompt = "Measure the objects. How long did each one take to fall, and how fast was it going when it hit?" },
             new Preset { label = "Heavier + higher", prompt = "Make the ball twice as heavy and drop it from higher." },
             new Preset { label = "Energy graph", prompt = "Drop a ball from 3 meters and graph its energy as it falls." },
@@ -66,6 +67,10 @@ namespace ClaudeLab
         [Tooltip("Hide the text box on headsets and phones, where typing isn't practical. It still shows in the Editor and desktop builds.")]
         public bool typedInputDesktopOnly = true;
 
+        [Header("Yes button")]
+        [Tooltip("Adds a 'Yes, do that' button under the reply. It can be pressed after any reply that isn't an open question, so a student on a headset can agree without speaking.")]
+        public bool showYesButton = true;
+
         [Header("Exit")]
         [Tooltip("Adds an 'Exit lab' button beside 'New conversation' (press twice to quit).")]
         public bool showExitButton = true;
@@ -97,6 +102,9 @@ namespace ClaudeLab
             bool typingPractical = Application.isEditor || !Application.isMobilePlatform;
             if (showTypedInput && (typingPractical || !typedInputDesktopOnly) && GetComponent<TypedPromptInput>() == null)
                 gameObject.AddComponent<TypedPromptInput>();
+            // Last of the rows, so it lands directly under the reply it answers.
+            if (showYesButton && GetComponent<YesButton>() == null)
+                gameObject.AddComponent<YesButton>();
             // After the rows above: they find their spot next to the reply box through the reply text's parent,
             // which this moves into a scrolling viewport.
             _scrolling = GetComponent<ScrollingReply>();

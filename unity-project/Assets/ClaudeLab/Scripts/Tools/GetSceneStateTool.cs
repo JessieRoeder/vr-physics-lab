@@ -20,7 +20,7 @@ namespace ClaudeLab
         public override string Description =>
             "List everything in the lab right now: each object's name, type, mass, where it is " +
             "(height of its bottom above the floor; sideways and forward from the student, in meters), " +
-            "speed, whether it is waiting for Release, held by a student, falling, swinging or resting, " +
+            "speed, whether it is waiting for Release, held by a student, falling, going down a ramp, swinging or resting, " +
             "and its friction and bounciness. Also gravity, the timer, and whether new balls and blocks wait for Release. " +
             "Call this before set_property so you use the right object names and current values. " +
             "For a ball's or block's last fall time and impact speed, use measure_object.";
@@ -96,7 +96,8 @@ namespace ClaudeLab
                         ? $"waiting for Release, then launched at {rec.LaunchVelocity.Value.magnitude:0.##} m/s"
                         : "waiting for Release";
                 if (rec.IsHeld) return "held by a student";
-                if (rec.HasDrop && !rec.HasLanded) return "falling";
+                if (rec.HasDrop && !rec.HasLanded)
+                    return rec.StartedOnRamp ? $"going down {rec.RampName}" : "falling";
             }
             if (body.GetComponent<HingeJoint>() != null) return speed > 0.05f ? "swinging" : "hanging still";
             return speed > 0.05f ? "moving" : "resting";

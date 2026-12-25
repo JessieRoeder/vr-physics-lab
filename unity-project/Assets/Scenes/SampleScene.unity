@@ -3852,7 +3852,8 @@ MonoBehaviour:
   - label: Pendulum
     prompt: Set up a pendulum I can watch swing.
   - label: Ramp
-    prompt: Set up a 30 degree ramp.
+    prompt: Set up a 30 degree ramp with a ball and a block side by side at the top,
+      ready to race. Set the block's friction to 0.2 so it slides.
   - label: How fast did it hit?
     prompt: Measure the objects. How long did each one take to fall, and how fast
       was it going when it hit?
