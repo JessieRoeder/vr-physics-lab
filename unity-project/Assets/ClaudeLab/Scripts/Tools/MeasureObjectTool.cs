@@ -20,6 +20,7 @@ namespace ClaudeLab
             "Measure objects in the lab right now: height of the object's bottom above the floor (m), speed (m/s) and mass. " +
             "For balls and blocks it also reports their last drop, recorded automatically when they were spawned " +
             "or when a student let go of them: release height, fall time until the first impact (s) and impact speed (m/s). " +
+            "For one placed on a ramp with spawn_object, its run instead: time from Release until it reached the bottom, and its speed there. " +
             "Use this to answer questions about what just happened, and give students real measured numbers. " +
             "Leave name empty to measure everything.";
 
@@ -62,8 +63,19 @@ namespace ClaudeLab
                 if (recorder.IsWaiting) return s + ", frozen in place waiting for the student to press Release.";
                 if (recorder.IsHeld) return s + ", a student is holding it.";
                 if (!recorder.HasDrop) return s + ".";
+                string goes = LabQuery.TypeOf(t) == "ball" ? "rolled" : "slid";
                 if (!recorder.HasLanded)
-                    return s + $". Still falling, released from {recorder.ReleaseHeight:0.00} m.";
+                    return s + (recorder.StartedOnRamp
+                        ? $". Still going down {recorder.RampName}, released from {recorder.ReleaseHeight:0.00} m."
+                        : $". Still falling, released from {recorder.ReleaseHeight:0.00} m.");
+                if (recorder.RestedOnRelease)
+                    return s + $". Last let go at {recorder.ReleaseHeight:0.00} m while resting on {recorder.RestingOn}, " +
+                               (recorder.StartedOnRamp ? "and it stayed there instead of sliding down" : "so it didn't fall") +
+                               ": no fall time or impact speed.";
+                if (recorder.StartedOnRamp)
+                    return s + $". Last run: released at {recorder.ReleaseHeight:0.00} m on {recorder.RampName}, {goes} down it " +
+                               $"and reached the bottom (first touch off the ramp) after {recorder.FallTime:0.00} s, " +
+                               $"at {recorder.ImpactSpeed:0.00} m/s. Times are within 0.02 s.";
                 return s + $". Last drop: released at {recorder.ReleaseHeight:0.00} m (highest point {recorder.PeakHeight:0.00} m), " +
                            $"fell for {recorder.FallTime:0.00} s, hit at {recorder.ImpactSpeed:0.00} m/s.";
             }

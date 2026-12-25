@@ -66,7 +66,7 @@ All of these happened while the lab was built in November 2026. Most are fixed i
 | What stops it looping forever? | `maxRounds` (Max Rounds in **Claude Lab → Select Proxy Settings**: a Unity setting, not the proxy's `.env`), 8 by default. After that the panel shows an error and the question is dropped from the conversation. |
 | What happens with bad input? | `Execute` returns `ToolResult.Error`, and an exception is caught the same way. Claude sees the message and usually tries again. Range checks in `Execute` (gravity 0–30 m/s², for example) are what keep requests inside the lab. |
 | Does it remember earlier questions? | Yes, until **New conversation**. The whole conversation goes to Claude each round, which is why the proxy caches it. |
-| Which model is it? | Claude Sonnet 5.5 by default. `CLAUDE_MODEL` in the proxy's `.env` changes it. |
+| Which model is it? | Claude Sonnet 5.6 by default. `CLAUDE_MODEL` in the proxy's `.env` changes it. |
 | Is this MCP? | Same idea, different plumbing. MCP is a standard way to offer tools to any AI app over a connection; here the tools live inside the app. The repo also has a Unity MCP server that lets Claude Code drive the Editor, if anyone wants to see the other side. |
 | What does it cost? | About $0.004 per question with caching. |
 

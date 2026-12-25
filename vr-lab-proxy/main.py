@@ -24,7 +24,7 @@ from discovery import DISCOVERY_PORT, local_ipv4_addresses, start_announcer  # n
 
 API_KEY = os.environ["ANTHROPIC_API_KEY"]
 PROXY_TOKEN = os.environ["PROXY_TOKEN"]  # shared secret so strangers can't use your key
-MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-5")
+MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5-6")
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", "1024"))
 # Must match the --port uvicorn runs on; headsets use it to reach this server.
 PORT = int(os.environ.get("PROXY_PORT", "8000"))

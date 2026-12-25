@@ -46,6 +46,10 @@ namespace ClaudeLab
         Transform _container;
         int _spawnIndex;
 
+        // Unity's default friction can hold up to twice as hard as the numbers say on a flat contact, so a block with
+        // friction 0.2 stayed put on a 30 deg ramp (2026-12-24). This keeps it to the textbook amount.
+        void Awake() => Physics.improvedPatchFriction = true;
+
         public Transform SpawnArea =>spawnArea != null ? spawnArea : transform;
 
         public override string ToolName => "spawn_object";
@@ -62,7 +66,7 @@ namespace ClaudeLab
             "A ramp is a fixed incline whose top edge is at height_m. " +
             "To roll a ball (or slide a block) down a ramp, spawn the ramp first, then spawn the ball or block with " +
             "on_ramp set to that ramp's name: it appears at the top of the slope instead of in the row, and starts " +
-            "down the ramp when released.";
+            "down the ramp when released. Two objects on the same ramp start side by side, so they can race.";
 
         public override JObject InputSchema => JObject.Parse(@"{
             ""type"": ""object"",
@@ -134,19 +138,17 @@ namespace ClaudeLab
                     : $"No ramp named '{rampName}'. Use get_scene_state for names, or 'newest'.");
 
             // The ramp is a thin box: local +z runs up the slope, local +y is the surface normal (see MakeRamp).
-            float length = ramp.localScale.z;
-            float thickness = ramp.localScale.y;
             float halfHeight = type == "ball" ? 0.1f : 0.125f;
-            const float fromTop = 0.2f; // keep the whole object on the slope, not hanging off the top edge
-            const float gap = 0.01f;
-            Vector3 pos = ramp.position
-                          + ramp.forward * (length / 2f - fromTop)
-                          + ramp.up * (thickness / 2f + halfHeight + gap);
+            if (!FindRampSpot(ramp, halfHeight, out Vector3 pos))
+                return ToolResult.Error($"There is no free space left on {ramp.name}. Release or clear the objects on it, " +
+                                        "or spawn another ramp.");
 
             GameObject go = type == "ball"
                 ? MakeBall(pos - Vector3.up * 0.1f, 0f, mass)     // MakeBall/MakeBlock add their half height back
                 : MakeBlock(pos - Vector3.up * 0.125f, 0f, mass);
             if (type == "block") go.transform.rotation = ramp.rotation; // sit flat on the slope
+            // So landing on the slope doesn't end its run: measure_object then reports the trip down the ramp.
+            if (go.TryGetComponent<FallRecorder>(out var recorder)) recorder.Ramp = ramp.GetComponent<Collider>();
 
             _spawnIndex++;
             go.name = $"{type} #{_spawnIndex}";
@@ -157,13 +159,57 @@ namespace ClaudeLab
                 ? " It is waiting for the student to press Release, then it goes down the ramp."
                 : " It is going down the ramp now.";
             string slideNote = "";
+            // Unity averages the two surfaces' friction, and a block slides once that average is below tan(angle).
             const float defaultFriction = 0.6f;
-            if (type == "block" && defaultFriction >= Mathf.Tan(angle * Mathf.Deg2Rad))
-                slideNote = $" Note: with the default friction ({defaultFriction}) a block will NOT slide on a {angle:0.#} deg ramp " +
-                            $"(it needs friction below {Mathf.Tan(angle * Mathf.Deg2Rad):0.##}); lower its friction with set_property " +
-                            "or use a steeper ramp.";
+            var rampSurface = ramp.GetComponent<Collider>().sharedMaterial;
+            float rampFriction = rampSurface != null ? rampSurface.staticFriction : defaultFriction;
+            float tan = Mathf.Tan(angle * Mathf.Deg2Rad);
+            if (type == "block" && (defaultFriction + rampFriction) / 2f >= tan)
+            {
+                float limit = 2f * tan - rampFriction;
+                slideNote = $" Note: with the default friction ({defaultFriction}) a block will NOT slide on a {angle:0.#} deg ramp. " +
+                            (limit > 0.05f
+                                ? $"Set the block's friction below {limit:0.##} with set_property, or use a steeper ramp."
+                                : "Lower the friction of both the block and the ramp with set_property, or use a steeper ramp.") +
+                            " (The friction between them is the average of the two.)";
+            }
             return ToolResult.Ok($"Spawned {go.name} ({mass:0.##} kg) at the top of {ramp.name} ({angle:0.#} deg), " +
                                  $"bottom {bottom:0.00} m above the floor.{state}{slideNote}");
+        }
+
+        /// <summary>
+        /// Finds a free place on a ramp's slope: two lanes side by side at the top, so a ball and a block can race,
+        /// then more rows further down. Until 2026-12-24 everything went to the same spot, so a ball and a block
+        /// started inside each other and physics threw the block off the ramp on Release.
+        /// </summary>
+        bool FindRampSpot(Transform ramp, float halfHeight, out Vector3 pos)
+        {
+            float length = ramp.localScale.z;
+            float thickness = ramp.localScale.y;
+            const float fromTop = 0.2f; // keep the whole object on the slope, not hanging off the top edge
+            const float gap = 0.01f;
+            const float rowSpacing = 0.3f;
+            float lane = ramp.localScale.x / 4f;             // the middle of each half of the ramp
+            Vector3 room = Vector3.one * 0.135f;             // a block (the biggest object) plus 1 cm all round
+            Physics.SyncTransforms();                        // count objects spawned earlier in this frame
+
+            for (float down = fromTop; down == fromTop || down <= length - fromTop; down += rowSpacing)
+            {
+                foreach (float side in new[] { -lane, lane })
+                {
+                    pos = ramp.position
+                          + ramp.forward * (length / 2f - down)
+                          + ramp.right * side
+                          + ramp.up * (thickness / 2f + halfHeight + gap);
+                    bool free = true;
+                    foreach (var other in Physics.OverlapBox(pos, room, ramp.rotation, Physics.AllLayers,
+                                                             QueryTriggerInteraction.Ignore))
+                        if (other.transform != ramp && other.transform.IsChildOf(Container)) { free = false; break; }
+                    if (free) return true;
+                }
+            }
+            pos = default;
+            return false;
         }
 
         /// <summary>
@@ -251,7 +297,9 @@ namespace ClaudeLab
         {
             var go = Primitive(PrimitiveType.Sphere, floor + Vector3.up * (height + 0.1f), Vector3.one * 0.2f,
                 new Color(0.95f, 0.45f, 0.2f));
-            AddBody(go, mass, grabbable: true);
+            // The project's limit of 20 rad/s stops a ball this size speeding up at about 2 m/s when it rolls, so
+            // ramp runs came out slow. 500 rad/s is 50 m/s of rolling: more than anything in the lab reaches.
+            AddBody(go, mass, grabbable: true).maxAngularVelocity = 500f;
             return go;
         }
 
@@ -302,13 +350,16 @@ namespace ClaudeLab
             return root;
         }
 
+        /// <summary>Wide enough for two blocks side by side (see FindRampSpot), and no wider than the row spacing.</summary>
+        const float RampWidth = 0.6f;
+
         GameObject MakeRamp(Vector3 floor, float topHeight, float angleDeg)
         {
             float length = topHeight / Mathf.Sin(angleDeg * Mathf.Deg2Rad);
             Vector3 forward = SpawnArea.forward;
             // Center of the slope, with its low edge at floor point and rising away from the student.
             Vector3 center = floor + forward * (length * Mathf.Cos(angleDeg * Mathf.Deg2Rad) / 2f) + Vector3.up * (topHeight / 2f);
-            var go = Primitive(PrimitiveType.Cube, center, new Vector3(0.5f, 0.03f, length), new Color(0.6f, 0.6f, 0.65f));
+            var go = Primitive(PrimitiveType.Cube, center, new Vector3(RampWidth, 0.03f, length), new Color(0.6f, 0.6f, 0.65f));
             go.transform.rotation = Quaternion.LookRotation(forward, Vector3.up) * Quaternion.Euler(-angleDeg, 0f, 0f);
             return go; // static collider, no rigidbody
         }
